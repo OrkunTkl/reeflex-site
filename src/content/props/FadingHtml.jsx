@@ -3,10 +3,14 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useRef } from "react";
 import * as THREE from "three";
 
-export default function FadingHtml({ position, children }) {
+export default function FadingHtml({
+  position,
+  children,
+  screenCenter = false,
+}) {
   const groupRef = useRef();
   const htmlRef = useRef();
-  const { camera, gl, viewport } = useThree();
+  const { camera, gl, viewport, size } = useThree();
   const isMobile = viewport.width < 6;
 
   const fadeOutThreshold = isMobile ? 2.5 : 1.8;
@@ -21,7 +25,8 @@ export default function FadingHtml({ position, children }) {
     if (!groupRef.current || !htmlRef.current) return;
     groupRef.current.getWorldPosition(htmlPos.current);
     const distSq = camera.position.distanceToSquared(htmlPos.current);
-    const shouldBeVisible = distSq > fadeOutThresholdSq && distSq < fadeInStartSq;
+    const shouldBeVisible =
+      distSq > fadeOutThresholdSq && distSq < fadeInStartSq;
     if (shouldBeVisible !== isVisibleRef.current) {
       isVisibleRef.current = shouldBeVisible;
       if (shouldBeVisible) {
@@ -37,8 +42,14 @@ export default function FadingHtml({ position, children }) {
       <Html
         ref={htmlRef}
         portal={{ current: gl.domElement.parentNode }}
-        distanceFactor={isMobile ? 1.5 : 3}
-        className="fading-html"
+        {...(screenCenter
+          ? {
+              center: true,
+              // 3D noktadan bağımsız: her zaman ekranın tam ortası
+              calculatePosition: () => [size.width / 2, size.height / 2],
+            }
+          : { distanceFactor: isMobile ? 1.5 : 3 })}
+        className={`fading-html ${screenCenter ? "fading-html--screen" : ""}`}
       >
         {children}
       </Html>
